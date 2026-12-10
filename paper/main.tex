@@ -1,0 +1,122 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[left=26mm,right=26mm,top=24mm,bottom=24mm,headheight=22pt,headsep=6mm,footskip=11mm]{geometry}
+\usepackage{amsmath,amssymb,unicode-math,booktabs,longtable,array,calc}
+\usepackage{fancyhdr,xcolor,parskip,etoolbox,enumitem,titlesec,fancyvrb}
+\usepackage{hyperref,bookmark}
+\setmainfont{Latin Modern Roman}
+\setsansfont{Latin Modern Sans}
+\setmonofont[Scale=0.88]{Latin Modern Mono}
+\setmathfont{Latin Modern Math}
+\definecolor{navy}{HTML}{163952}
+\definecolor{accent}{HTML}{026D71}
+\definecolor{ink}{HTML}{172A3A}
+\definecolor{faint}{HTML}{607888}
+\hypersetup{colorlinks=true,linkcolor=accent,urlcolor=accent,pdfauthor={Yusuke Saito},pdftitle={A288527 / The minimal recurrence for paths in a three-row grid}}
+\pagestyle{fancy}\fancyhf{}
+\newcommand{\currentid}{OEIS A288527}
+\fancyhead[L]{\sffamily\footnotesize\color{faint} INTEGER SEQUENCES \enspace / \enspace RESEARCH NOTE}
+\fancyhead[R]{\sffamily\footnotesize\color{accent}\currentid}
+\fancyfoot[L]{\sffamily\footnotesize\color{faint} YUSUKE SAITO \enspace / \enspace 10 DECEMBER 2026}
+\fancyfoot[R]{\sffamily\footnotesize\color{navy}\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{accent}\leaders\hrule height \headrulewidth\hfill}}
+\setlist{leftmargin=1.6em,itemsep=2pt,topsep=4pt}
+\providecommand{\tightlist}{\setlength{\itemsep}{1pt}\setlength{\parskip}{1pt}}
+\setcounter{secnumdepth}{-1}
+\titleformat{\subsection}{\sffamily\large\bfseries\color{navy}}{}{0pt}{}
+\titleformat{\subsubsection}{\sffamily\normalsize\bfseries\color{accent}}{}{0pt}{}
+\titlespacing*{\subsection}{0pt}{10pt plus 2pt minus 2pt}{3pt}
+\titlespacing*{\subsubsection}{0pt}{7pt}{2pt}
+\setlength{\emergencystretch}{3em}
+\setlength{\parskip}{5pt plus 1pt minus 1pt}
+\renewcommand{\arraystretch}{1.12}
+\AtBeginEnvironment{longtable}{\small}
+\RecustomVerbatimEnvironment{verbatim}{Verbatim}{fontsize=\small}
+\setlength{\LTpre}{4pt}\setlength{\LTpost}{4pt}
+\widowpenalty=9000\clubpenalty=9000
+\raggedbottom
+\begin{document}\color{ink}
+\small
+\phantomsection\pdfbookmark[0]{A288527 / The minimal recurrence for paths in a three-row grid}{paper}
+\begin{center}
+{\small\sffamily\color{accent} \href{https://oeis.org/A288527}{OEIS A288527} \quad / \quad \href{https://github.com/retortpasta/oeis-a288527/blob/main/verify.py}{Verification program} \quad / \quad \href{https://github.com/retortpasta/integer-sequence-proofs}{Collection}}\par
+{\Large\bfseries\color{navy} The minimal recurrence for paths in a three-row grid}\par
+{\normalsize Yusuke Saito \quad {\small\sffamily\color{faint} AI-assisted with OpenAI Codex \enspace / \enspace Unrefereed}}\par
+\end{center}
+\subsection{Question and result}
+
+\href{https://oeis.org/A288527}{OEIS A288527} records an empirical recurrence and a generating function for undirected simple paths with at least one edge in the grid graph \(P_3 \square P_n\). Andrew Howroyd contributed the sequence on 10 June 2017 and Colin Barker gave the generating function on 11 June 2017. The endpoints are unrestricted. All vertices and edges retain their grid positions.
+
+Let \(a_n\) be the count, with \(a_0=0\). We prove both formulas and establish that the recurrence has \textbf{least possible order nine} over the rationals, even allowing a finite initial exception. Define
+
+\[
+\begin{aligned}
+P(x)&=3x+19x^2-57x^3+34x^4+43x^5-7x^6-13x^7-2x^8,\\
+Q(x)&=(1-x)^3(1-2x-x^2)^2(1-3x-x^2).
+\end{aligned}
+\]
+
+Then \(\sum_{n\ge 0} a_n x^n=P(x)/Q(x)\). In particular \(a_n=\sum_{i=1}^9 c_i a_{n-i}\) for \(n\ge9\), with
+
+\[
+(c_1,\ldots,c_9)=(10,-37,59,-27,-25,21,5,-4,-1).
+\]
+
+This includes \(n=9\) with the convention above. The first five nonzero counts are \(3,49,322,1618,7119\).
+
+\subsection{Encoding the frontier}
+
+Process columns from left to right. In each column choose any of the two vertical and three rightward edges. Each rightward edge ends in a temporary leaf, called a stub, until the next column is processed. Ignore unused vertices. Forbid cycles and degrees greater than two.
+
+Every nonempty component is now a path. At the cut, each component with two stubs gives a pair of row indices, and one with one stub gives a singleton whose other endpoint is already final. A third singleton is impossible in any completion because final endpoints cannot disappear. A component with no stub can never meet another component. It must be the only one, in which case we enter the finished state and all future columns must be empty. An empty prefix and a finished path are distinct states.
+
+Use rows 0, 1, 2 from the top down, with slashes separating components. The states, in order, up to top-bottom reflection, are
+
+\begin{verbatim}
+E     F     0     0/1     0/12     0/2     01     02     1     02/1
+\end{verbatim}
+
+Here E is empty and F is finished. Reflection gives a bijection of successor choices preserving their target orbits. Consequently each row of the transition matrix is computed from one representative. Edge choices reaching the same target orbit are all counted, so a path and its distinct reflection still contribute separately.
+
+To check a transition, start with the three vertices of the new column, including incident incoming stubs in the degree count. Connect the two rows of each incoming pair by a virtual link for connectivity only. Each vertical edge joins two components unless its endpoints are already connected, in which case it creates a cycle. Count the outgoing stubs in the degrees as well. Discard degrees above two and apply the component rules above. This procedure preserves exactly the data needed for the following column. Every accepting history selects one nonempty connected acyclic edge set of maximum degree two and every such set determines exactly one history before grouping the states by reflection. In particular there is no choice of orientation.
+
+\newpage For each of the 32 choices per unfinished state these rules give the following matrix \(T\), with sources in rows. In the first row the three choices going directly to F are the three nonempty subsets of the vertical edges.
+
+\begin{verbatim}
+1 3 6 4 2 3 2 1 3 0
+0 1 0 0 0 0 0 0 0 0
+0 3 2 3 1 2 0 0 1 0
+0 1 0 1 0 1 0 0 0 0
+0 1 1 1 1 1 0 0 0 0
+0 1 0 2 0 1 0 0 0 0
+0 2 3 1 1 1 1 1 1 0
+0 3 4 2 0 0 2 1 2 1
+0 3 2 2 0 2 0 0 1 0
+0 2 2 2 0 0 0 0 0 1
+\end{verbatim}
+
+\subsection{A finite identity for every length}
+
+Write \(e_F\) for the unit column at F. The desired generating function is the E coordinate of \((I-xT)^{-1}e_F\), because \(a_n=(T^n)_{E,F}\). Write \(q_i=[x^i]Q(x)\). Start with \(r_{-1}=0\) and compute \(r_i=Tr_{i-1}+q_i e_F\) for \(i=0,\ldots,9\). The ten rows below are \(r_i\) transposed in order.
+
+\begin{verbatim}
+  0   1   0  0  0   0   0   0   0   0
+  3  -9   3  1  1   1   2   3   3   2
+ 19  28 -12 -7 -3  -6   2   2 -14  -8
+-57 -31  10 15  0   8  -6  -8  20  10
+ 34  -4   8 -8  2   7  -3   7  -7  -2
+ 43  21 -11 -5  5 -13  14 -11  -5 -10
+ -7   0   0  3 -3  -2  -6   6   0   0
+-13  -5   2  1 -2   4  -2   0   2   6
+ -2  -1   0  0  0   1  -1   1   1   2
+  0   0   0  0  0   0   0   0   0   0
+\end{verbatim}
+
+The final zero vector gives \((I-xT)\sum_{i=0}^8 r_i x^i=Q(x)e_F\). The E entries give \(P(x)\), proving the identity. The remainders of \(P\) modulo the three distinct factors of \(Q\), in the displayed order, are \(20\), \(156-372x\) and \(650-2142x\). The quadratics are irreducible over the rationals by discriminants 8 and 13. Thus the denominator is reduced. Any eventual constant-coefficient recurrence produces a polynomial when its recurrence polynomial in the lag variable multiplies the generating function. That polynomial in the lag variable must therefore be divisible by \(Q\), proving minimality.
+
+\subsection{Verification and scope}
+
+Run \texttt{python3\ verify.py} with Python 3.10 or later. It constructs the matrix from edge choices, verifies the polynomial identity and remainders over the integers, and cross-checks \(0\le n\le5\) by direct depth-first enumeration of oriented paths followed by division by two.
+
+The check on 10 December 2026 covered the indexed entries \href{https://oeis.org/A288527}{A288527} and \href{https://oeis.org/A288518}{A288518}, and searches by identifier, initial terms and grid-path terminology, including Left to Solve, GitHub and arXiv. The indexed entry labels the formulas empirical. The \href{https://doi.org/10.1007/s00010-023-00977-8}{2023 study of self-avoiding walks of specified lengths} treats prescribed opposite corners. No prior proof of this particular unrestricted-endpoint formula was located in that search. This is a proof of a recorded empirical formula, with no claim of priority or a solution for all widths.
+\end{document}
